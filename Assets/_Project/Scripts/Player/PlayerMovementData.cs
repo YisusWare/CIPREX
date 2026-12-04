@@ -36,6 +36,14 @@ namespace Game.Player
         public int airDashesPerJump = 1;
         public float dashBuffer = 0.1f;
 
+        [Header("Escaleras")]
+        [Tooltip("u/s al subir y bajar.")]
+        public float climbSpeed = 3.5f;
+        [Tooltip("Segundos después de soltarse en los que no se puede volver a agarrar.")]
+        public float ladderRegrabDelay = 0.2f;
+        [Tooltip("Distancia (u) a la parte de arriba en la que se ve FullBody_ClimbTop.")]
+        public float ladderTopZone = 0.75f;
+
         [Header("Collider (unidades, pivote en los pies)")]
         public float colliderWidth = 0.75f;     // 12 px
         public float standingHeight = 1.875f;   // 30 px

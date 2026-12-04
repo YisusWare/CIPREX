@@ -76,7 +76,7 @@ namespace Game.EditorTools
         static readonly string[] RequiredLayers =
         {
             "Ground", "AbilityObstacle", "Platform", "Hazard", "Player", "PlayerHurtbox",
-            "PlayerProjectile", "Enemy", "EnemyHurtbox", "EnemyProjectile", "Pickup",
+            "PlayerProjectile", "Enemy", "EnemyHurtbox", "EnemyProjectile", "Pickup", "Ladder",
         };
 
         static readonly string[] SfxNames =
@@ -108,6 +108,7 @@ namespace Game.EditorTools
             EnsureNoFrictionMaterial();
             foreach (var name in SfxNames) EnsureSfx(name);
             CreateHito4ArtAndData();
+            CreateLadderArt();
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Arte placeholder, tiles y datos listos.");
         }
@@ -178,6 +179,11 @@ namespace Game.EditorTools
             var platformMap = CreateTilemap("Platforms", gridGO.transform, "Platform", 0, collider: true, oneWay: true);
 
             PaintTestLevel(groundMap, platformMap, bgMap, ground, platform, gridTile, out Vector3 spawn);
+
+            // Escaleras (sección 6.3): tiles sin collider; la parte de arriba la crea LadderTilemap.
+            var ladderMap = CreateTilemap("Ladders", gridGO.transform, "Ladder", -1, collider: false, oneWay: false);
+            ladderMap.gameObject.AddComponent<LadderTilemap>();
+            PaintLadders(groundMap, ladderMap, ground);
             if (groundMap.GetUsedTilesCount() == 0)
                 Debug.LogError("[Setup] El Tilemap Ground quedó vacío: no se pudieron cargar los tiles.");
 
@@ -228,6 +234,7 @@ namespace Game.EditorTools
                 collide.Add((s, "EnemyProjectile"));
             }
             collide.Add(("Platform", "PlayerProjectile")); // la granada rebota sobre las plataformas atravesables
+            collide.Add(("Ladder", "Player")); // parte de arriba de las escaleras (plataforma de un sentido)
             collide.Add(("Player", "Pickup"));
             collide.Add(("PlayerHurtbox", "Enemy"));
             collide.Add(("PlayerHurtbox", "Hazard"));
@@ -298,7 +305,7 @@ namespace Game.EditorTools
 
                 var motor = root.AddComponent<PlayerMotor>();
                 SetRef(motor, "hurtbox", hurtbox);
-                SetMask(motor, "groundMask", LayerMask.GetMask("Ground", "Platform", "AbilityObstacle"));
+                SetMask(motor, "groundMask", LayerMask.GetMask("Ground", "Platform", "AbilityObstacle", "Ladder"));
                 SetMask(motor, "ceilingMask", LayerMask.GetMask("Ground", "AbilityObstacle"));
 
                 var reader = root.AddComponent<PlayerInputReader>();
@@ -885,6 +892,7 @@ namespace Game.EditorTools
         static bool CheckLayers()
         {
             MigrateLayers();
+            EnsureLayerExists("Ladder");
             var missing = RequiredLayers.Where(l => LayerMask.NameToLayer(l) < 0).ToList();
             if (missing.Count == 0) return true;
             EditorUtility.DisplayDialog("Setup",

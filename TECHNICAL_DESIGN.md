@@ -1,6 +1,6 @@
 # Documento Técnico — Run & Gun 2D
 
-> **Estado:** borrador v40 (2026-10-28)
+> **Estado:** borrador v41 (2026-12-04)
 > **Motor:** Unity 6 · **Plataforma:** PC (teclado y gamepad) · **Arte:** pixel art hecho en Piskel
 > **Referencias:** Metal Slug (personaje dividido en dos mitades), Mega Man (habilidades), Mega Man X (dash)
 > Las secciones marcadas con **[DECIDIR]** son decisiones abiertas y las marcadas con **[AJUSTAR]** son valores que se afinan al probar. Todas están en la sección 17.
@@ -20,6 +20,7 @@ Todos los personajes comparten estas mecánicas de movimiento. Lo que cambia ent
 | Correr | Movimiento horizontal en el suelo |
 | Saltar | Altura variable, coyote time y jump buffer |
 | Agacharse | Reduce el collider; permite disparar agachado |
+| Escaleras | Se sube y se baja como en Mega Man: arriba para agarrarse, abajo para bajar desde la parte de arriba. Se puede disparar, usar habilidades y saltar desde la escalera (6.3) |
 | Dash | En el suelo y en el aire (uno por salto). El dash jump conserva el impulso. Sin invulnerabilidad. **No se puede disparar durante el dash** |
 | Disparo básico | Un disparo por pulsación, sin carga y sin límite de balas en pantalla. Hacia adelante, en diagonal arriba-adelante, hacia arriba y hacia abajo (solo en el aire) |
 | Vida | 28 puntos (cada personaje define la suya), vidas infinitas, reaparece en el último checkpoint |
@@ -279,6 +280,7 @@ Cada clip empieza en una celda fija y toma las celdas **no vacías consecutivas*
 
 - Tiles: 16×16 px, exportados como una hoja (*tileset*), *slice* por grid de 16×16 y pivote centrado.
 - Obstáculos por habilidad: bloque destructible (1 tile + VFX al romperse), muro de acero en **3 etapas de calor** (normal, caliente, al rojo vivo) + VFX de metal fundido, y **fuego** (tile animado en loop + VFX de vapor al apagarse). Deben distinguirse a simple vista del suelo normal, para que el jugador sepa que se pueden destruir.
+- Escaleras: `Tile_Ladder` (16×16) en su propio Tilemap; opcionalmente un tile distinto para el tramo de arriba. No llevan collider (6.3).
 - Enemigos: un solo sprite de cuerpo completo, con pivote en los pies.
 - Iconos de habilidades: 16×16 px **[AJUSTAR]**.
 - Paleta: usa una paleta fija para todo el juego, guardada en Piskel (*Palettes → Create/Import*). Así el arte mantiene coherencia.
@@ -296,6 +298,7 @@ Cada clip empieza en una celda fija y toma las celdas **no vacías consecutivas*
 | `Legs_Land` | No | Opcional |
 | `Legs_Crouch` | Sí | |
 | `Legs_Dash` | Sí | Se usa también para el air dash |
+| `Legs_Ladder` | No | 1 frame: piernas de lado agarradas a la escalera, mientras dispara o usa una habilidad en ella (6.3) |
 
 **Torso**
 
@@ -324,7 +327,7 @@ El torso cambia de pose **al mantener arriba o arriba-adelante**, aunque no se e
 
 La granada de goma, el taladro, el lanzallamas y el láser salen del cañón, así que reutilizan las poses de disparo y de apuntado. Solo las armas cuerpo a cuerpo (espada y cuchillo) necesitan clips propios del torso, uno por dirección, igual que los `Torso_Shoot_*`. Todos los clips de tajo se llaman igual en las dos hojas (`Torso_Melee*`): en la de Rosslyn se dibuja la espada y en la de Veyron el cuchillo. El arma sónica y la ráfaga de burbujas usan la pose de disparo, como las demás.
 
-**Cuerpo completo** (se ocultan las mitades y se muestra el SpriteRenderer `FullBody`): `FullBody_Hurt`, `FullBody_Death`, `FullBody_Teleport_In` (al empezar el nivel y al reaparecer) y `FullBody_Teleport_Out`.
+**Cuerpo completo** (se ocultan las mitades y se muestra el SpriteRenderer `FullBody`): `FullBody_Hurt`, `FullBody_Death`, `FullBody_Teleport_In` (al empezar el nivel y al reaparecer) y `FullBody_Teleport_Out`. Para las escaleras: `FullBody_Climb` (de espaldas, 2–4 frames en loop; se congela cuando no se mueve) y `FullBody_ClimbTop` (1–2 frames, al salir por arriba).
 
 **Total por personaje:** 7 clips de piernas (`Legs_Land` es opcional), 13 de torso comunes más los clips propios de sus habilidades, y 4 de cuerpo completo. Los 5 clips `Torso_Melee*` existen en las dos hojas (espada para Rosslyn, cuchillo para Veyron). El arte de cada habilidad está en la sección 8.8.
 
@@ -521,8 +524,22 @@ Alive ──(Damaged)──▶ Hurt ──(fin del knockback)──▶ Alive
 | `Dash` | Botón de dash en el suelo | `Airborne` con impulso de dash (salto o pierde el suelo) · `Idle` / `Run` (se acaba el tiempo) |
 | `Airborne` | Salto, caída o rebote del tajo hacia abajo (8.2) | `Idle` / `Run` al aterrizar · `AirDash` (botón de dash y hay air dash disponible) |
 | `AirDash` | Botón de dash en el aire | `Airborne` (se acaba el tiempo) · `Idle` / `Run` (aterriza) |
+| `Climb` | Arriba sobre una escalera (en el suelo o en el aire), o abajo parado sobre su parte de arriba | `Idle` / `Run` (sale por arriba o llega al suelo) · `Airborne` (salto, o la escalera se acaba en el aire) · `Suspended` (daño) |
 
-Propiedades públicas: `IsCrouching`, `IsGrounded`, `IsDashing` (verdadero en `Dash` y `AirDash`), `FacingDir`.
+Propiedades públicas: `IsCrouching`, `IsGrounded`, `IsDashing` (verdadero en `Dash` y `AirDash`), `IsClimbing`, `FacingDir`.
+
+#### Escaleras (decisión del 2026-12-04)
+
+- **Agarrarse:** presionando arriba con el centro del personaje sobre una escalera, en el suelo o en el aire; o presionando abajo parado sobre su parte de arriba. El personaje se centra en la escalera.
+- **Trepar:** arriba y abajo a `climbSpeed` (3.5 u/s **[AJUSTAR]**), sin gravedad. Sin input se queda quieto. Izquierda o derecha solo cambian hacia dónde mira.
+- **Salir:** al llegar arriba queda de pie sobre la escalera (su parte de arriba es una plataforma de un solo sentido). Al llegar abajo baja al suelo, o cae si la escalera cuelga en el aire.
+- **Salto:** salto normal desde la escalera. Durante `ladderRegrabDelay` (0.2 s **[AJUSTAR]**) no se puede volver a agarrar.
+- **Disparo y habilidades:** se permiten. Mientras dispara o usa una habilidad deja de trepar, y arriba o abajo apuntan en las 4 direcciones, como en el aire. Sin dash. El rebote del tajo hacia abajo no hace nada en la escalera.
+- **Daño:** se suelta y cae (`Hurt` suspende la locomoción).
+- **Se ve:** de espaldas (`FullBody_Climb`, `FullBody_ClimbTop` en el último tramo) mientras trepa; de lado (`Legs_Ladder` + los clips normales del torso) al disparar o usar una habilidad.
+- Correr en diagonal hacia arriba frente a una escalera también la agarra, como en Mega Man **[AJUSTAR]** si molesta al apuntar.
+
+**Implementación:** las escaleras son tiles sin collider en un Tilemap de la capa `Ladder`, con un `LadderTilemap`. Al empezar, ese componente crea un `EdgeCollider2D` de un solo sentido sobre el tile de arriba de cada columna (capa `Ladder`, que solo choca con `Player` y está en el `groundMask` del motor). `Ladders.Find(punto)` devuelve la columna (centro, arriba y abajo). Mientras se trepa, `Ladders.SetIgnoreTops` ignora esas plataformas para poder atravesarlas. Estado `ClimbState`; valores `climbSpeed`, `ladderRegrabDelay` y `ladderTopZone` en `PlayerMovementData`.
 
 #### Salto
 
@@ -600,6 +617,8 @@ public enum AimDirection { Forward, DiagUp, Up, Down }
 | Solo arriba | `Up` (quieto apuntando arriba) | `Up` |
 | Abajo | *se agacha* → `Forward` desde `FirePoint.Crouch` | `Down` |
 | Durante dash | No aplica (no se dispara) | No aplica |
+
+En la escalera se apunta como en el aire: arriba (con o sin horizontal), abajo o adelante.
 
 | Dirección | Pose del torso | Cuándo cambia el sprite |
 |---|---|---|
@@ -1248,6 +1267,7 @@ Los enemigos sueltan pickups según una tabla de probabilidades en `EnemyData`. 
 | `EnemyHurtbox` | Recibe daño |
 | `EnemyProjectile` | Balas enemigas |
 | `Pickup` | Vida y energía |
+| `Ladder` | Escaleras: tiles sin collider y la plataforma de arriba de cada una (solo choca con `Player`) |
 
 La matriz de colisiones se configura para que cada proyectil solo detecte la hurtbox contraria, `Ground` y `AbilityObstacle`. Además, la hitbox de la espada detecta `EnemyProjectile` para destruir proyectiles.
 
@@ -2245,6 +2265,7 @@ Ordenadas de la más sencilla a la más compleja; cada una agrega una pieza nuev
 - [ ] `AbilityPickup`: coleccionable de habilidad que recoge cualquier personaje y se desbloquea para su dueño, secuencia al recogerlo, guardado inmediato y validación de la cadena de obstáculos (8.9)
 - [ ] `Prisoner`: rescate, contador en pantalla, guardado inmediato y `MissionData.prisonerIds` (15.2)
 - [ ] Cámara con confiner por sección
+- [ ] Escaleras: estado `Climb`, `LadderTilemap` (capa `Ladder`) y clips `FullBody_Climb`, `FullBody_ClimbTop` y `Legs_Ladder` (6.3)
 
 ### Hito 6 — Simulador y Bosque completos
 
@@ -2361,6 +2382,7 @@ Se une antes de la misión final si se rescató a los 24 prisioneros (15.2).
 | Dash y habilidades | El dash cancela las sostenidas; no se puede hacer dash durante una por pulsación |
 | Feedback de la habilidad | Solo icono en el HUD; el personaje no cambia de color |
 | Control en el aire | Libre |
+| Escaleras | Estilo Mega Man; se puede disparar, usar habilidades y saltar desde ellas; de espaldas al trepar y de lado al disparar |
 | Animación del torso y las piernas | `Animator.Play()` por código, sin transiciones |
 | Aim lock | No por ahora |
 | Balas del disparo básico en pantalla | Sin límite (solo cadencia) |

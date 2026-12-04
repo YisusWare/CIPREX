@@ -1,5 +1,6 @@
 using System;
 using Game.Core;
+using Game.Level;
 
 namespace Game.Player
 {
@@ -31,6 +32,7 @@ namespace Game.Player
         public readonly DashState Dash;
         public readonly AirborneState Airborne;
         public readonly AirDashState AirDash;
+        public readonly ClimbState Climb;
         /// <summary>Sin control: Hurt, Dead, Disabled (FSM de nivel superior, sección 6.2).</summary>
         public readonly SuspendedState Suspended;
 
@@ -43,6 +45,7 @@ namespace Game.Player
             Dash = new DashState(ctx, this);
             Airborne = new AirborneState(ctx, this);
             AirDash = new AirDashState(ctx, this);
+            Climb = new ClimbState(ctx, this);
             Suspended = new SuspendedState(ctx, this);
             machine.Changed += (prev, next) => StateChanged?.Invoke(prev, next);
         }
@@ -55,6 +58,10 @@ namespace Game.Player
         public bool IsDashing => machine.Current == Dash || machine.Current == AirDash;
         public bool IsAirborne => machine.Current == Airborne || machine.Current == AirDash;
         public bool IsSuspended => machine.Current == Suspended;
+        public bool IsClimbing => machine.Current == Climb;
+
+        /// <summary>Tiempo en el que no se puede volver a agarrar una escalera después de soltarse.</summary>
+        public float LadderRegrabTimer { get; set; }
 
         /// <summary>1 = derecha, -1 = izquierda.</summary>
         public int FacingDir { get; set; } = 1;
@@ -82,7 +89,11 @@ namespace Game.Player
 
         public void Start() => GoAirborne(AirborneEntry.Fall);
 
-        public void Tick(float dt) => machine.Tick(dt);
+        public void Tick(float dt)
+        {
+            if (LadderRegrabTimer > 0f) LadderRegrabTimer -= dt;
+            machine.Tick(dt);
+        }
         public void FixedTick(float dt) => machine.FixedTick(dt);
 
         public void ChangeState(IState next) => machine.ChangeState(next);
@@ -106,6 +117,13 @@ namespace Game.Player
             AirDashesLeft = ctx.Movement.airDashesPerJump;
             Airborne.Bounce(UnityEngine.Mathf.Sqrt(2f * ctx.Movement.Gravity * height));
             return true;
+        }
+
+        /// <summary>Se agarra a la escalera (sección 6.3).</summary>
+        public void EnterLadder(LadderInfo ladder)
+        {
+            Climb.SetLadder(ladder);
+            machine.ChangeState(Climb);
         }
 
         /// <summary>Idle o Run según el input horizontal.</summary>

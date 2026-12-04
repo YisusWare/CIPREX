@@ -1,4 +1,6 @@
 using Game.Core;
+using Game.Level;
+using UnityEngine;
 
 namespace Game.Player
 {
@@ -47,6 +49,28 @@ namespace Game.Player
             if (DashBlocked) return false; // se queda en el buffer por si la habilidad termina a tiempo
             if (!Input.Dash.Consume()) return false;
             fsm.ChangeState(fsm.Dash);
+            return true;
+        }
+
+        /// <summary>Agarrarse a una escalera presionando arriba, desde el suelo o el aire (6.3).</summary>
+        protected bool TryGrabLadderUp()
+        {
+            if (Input.MoveY <= 0 || fsm.LadderRegrabTimer > 0f) return false;
+            Vector2 feet = Motor.Body.position;
+            if (!Ladders.Find(feet + new Vector2(0f, 0.5f), out var ladder)) return false;
+            if (feet.y >= ladder.topY - 0.05f) return false; // ya está arriba del todo
+            fsm.EnterLadder(ladder);
+            return true;
+        }
+
+        /// <summary>Bajar por la escalera presionando abajo, parado sobre la parte de arriba (6.3).</summary>
+        protected bool TryGrabLadderDown()
+        {
+            if (Input.MoveY >= 0) return false;
+            Vector2 feet = Motor.Body.position;
+            if (!Ladders.Find(feet + new Vector2(0f, -0.25f), out var ladder)) return false;
+            if (Mathf.Abs(feet.y - ladder.topY) > 0.1f) return false; // solo desde la parte de arriba
+            fsm.EnterLadder(ladder);
             return true;
         }
 

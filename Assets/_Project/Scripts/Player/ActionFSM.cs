@@ -52,6 +52,9 @@ namespace Game.Player
             machine.Current == Shooting ||
             (machine.Current == UsingAbility && ActiveAbility != null && ActiveAbility.torsoPose != AbilityTorsoPose.CustomClip);
 
+        /// <summary>Disparando o usando una habilidad (en la escalera, deja de trepar).</summary>
+        public bool IsActing => IsInShootPose || (machine.Current == UsingAbility && ActiveAbility != null);
+
         /// <summary>moveSpeedMultiplier de la habilidad activa; 1 si no hay ninguna (sección 6.4).</summary>
         public float MoveSpeedMultiplier =>
             machine.Current == UsingAbility && ActiveAbility != null ? ActiveAbility.moveSpeedMultiplier : 1f;
@@ -130,6 +133,13 @@ namespace Game.Player
             var input = ctx.Input;
             var loco = ctx.Locomotion;
 
+            if (loco.IsClimbing)
+            {
+                // En la escalera se apunta como en el aire (6.3).
+                if (input.MoveY < 0) return AimDirection.Down;
+                if (input.MoveY > 0) return input.MoveX != 0 ? AimDirection.DiagUp : AimDirection.Up;
+                return AimDirection.Forward;
+            }
             if (loco.IsCrouching) return AimDirection.Forward;           // sale de FirePoint.Crouch
             if (loco.IsAirborne && input.MoveY < 0) return AimDirection.Down;
             if (input.MoveY > 0) return input.MoveX != 0 ? AimDirection.DiagUp : AimDirection.Up;

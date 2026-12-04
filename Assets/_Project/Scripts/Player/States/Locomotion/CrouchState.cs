@@ -20,6 +20,7 @@ namespace Game.Player
         {
             UpdateFacing();
             if (!Motor.IsGrounded) { fsm.GoAirborne(AirborneEntry.Fall); return; }
+            if (TryGrabLadderDown()) return;
             if (Input.MoveY >= 0 && Motor.CanStandUp()) { fsm.GoGrounded(); return; }
         }
 

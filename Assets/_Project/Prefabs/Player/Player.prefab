@@ -744,7 +744,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Gameplay::Game.Player.PlayerMotor
   groundMask:
     serializedVersion: 2
-    m_Bits: 328
+    m_Bits: 131400
   ceilingMask:
     serializedVersion: 2
     m_Bits: 72

@@ -11,6 +11,7 @@ namespace Game.Player
             if (!Motor.IsGrounded) { fsm.GoAirborne(AirborneEntry.Fall); return; }
             if (TryStartJump()) return;
             if (TryStartDash()) return;
+            if (TryGrabLadderDown() || TryGrabLadderUp()) return;
             if (Input.MoveY < 0) { fsm.ChangeState(fsm.Crouch); return; }
             if (Input.MoveX != 0) { fsm.ChangeState(fsm.Run); return; }
         }

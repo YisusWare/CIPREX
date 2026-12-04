@@ -16,6 +16,7 @@ namespace Game.Player
             UpdateFacing();
             if (TryStartJump()) return;
             if (TryStartDash()) return;
+            if (TryGrabLadderDown() || TryGrabLadderUp()) return;
             if (Input.MoveY < 0) { fsm.ChangeState(fsm.Crouch); return; }
             if (Input.MoveX == 0) { fsm.ChangeState(fsm.Idle); return; }
         }

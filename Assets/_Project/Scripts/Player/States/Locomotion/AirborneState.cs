@@ -83,6 +83,9 @@ namespace Game.Player
                 return;
             }
 
+            // Agarrarse a una escalera presionando arriba.
+            if (TryGrabLadderUp()) return;
+
             // Aterrizar.
             if (Motor.IsGrounded && Motor.Velocity.y <= 0.01f)
             {

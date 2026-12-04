@@ -23,7 +23,8 @@ namespace Game.Player
         // Nombres de estado = nombres de clip (sección 9.3).
         static readonly int LegsIdle = Hash("Legs_Idle"), LegsRun = Hash("Legs_Run"),
             LegsJumpUp = Hash("Legs_JumpUp"), LegsFall = Hash("Legs_Fall"),
-            LegsCrouch = Hash("Legs_Crouch"), LegsDash = Hash("Legs_Dash");
+            LegsCrouch = Hash("Legs_Crouch"), LegsDash = Hash("Legs_Dash"),
+            LegsLadder = Hash("Legs_Ladder");
 
         static readonly int TorsoIdle = Hash("Torso_Idle"), TorsoRun = Hash("Torso_Run"),
             TorsoJumpUp = Hash("Torso_JumpUp"), TorsoFall = Hash("Torso_Fall"),
@@ -34,7 +35,8 @@ namespace Game.Player
             ShootCrouch = Hash("Torso_Shoot_Crouch");
 
         static readonly int FullHurt = Hash("FullBody_Hurt"), FullDeath = Hash("FullBody_Death"),
-            FullTeleportIn = Hash("FullBody_Teleport_In"), FullTeleportOut = Hash("FullBody_Teleport_Out");
+            FullTeleportIn = Hash("FullBody_Teleport_In"), FullTeleportOut = Hash("FullBody_Teleport_Out"),
+            FullClimb = Hash("FullBody_Climb"), FullClimbTop = Hash("FullBody_ClimbTop");
 
         static int Hash(string s) => Animator.StringToHash(s);
 
@@ -99,7 +101,14 @@ namespace Game.Player
                 PlayerLifeState.Respawning => FullTeleportIn,
                 _ => 0,
             };
+            // Escalera: de espaldas (cuerpo completo) mientras trepa; de lado (piernas + torso) al disparar
+            // o usar una habilidad (sección 6.3).
+            bool climbing = full == 0 && loco.IsClimbing && !player.Action.IsActing;
+            if (climbing)
+                full = loco.Climb.NearTop && fullBody != null && fullBody.HasState(0, FullClimbTop) ? FullClimbTop : FullClimb;
             bool showFull = full != 0 && fullBody != null && fullBody.HasState(0, full);
+            // FullBody_Climb se congela cuando no se mueve.
+            if (fullBody != null) fullBody.speed = showFull && full == FullClimb && !loco.Climb.IsMoving ? 0f : 1f;
 
             if (showFull)
             {
@@ -134,6 +143,7 @@ namespace Game.Player
         {
             if (loco.IsDashing) return LegsDash;
             if (loco.IsCrouching) return LegsCrouch;
+            if (loco.IsClimbing) return LegsLadder;
             if (loco.IsAirborne) return player.Motor.Velocity.y > 0f ? LegsJumpUp : LegsFall;
             if (loco.Current == loco.Run) return LegsRun;
             return LegsIdle;

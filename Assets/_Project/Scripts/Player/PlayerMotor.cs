@@ -28,6 +28,7 @@ namespace Game.Player
         const float GroundProbeDistance = 0.05f; // menos de 1 px (0.0625)
 
         public Rigidbody2D Body => rb;
+        public BoxCollider2D Collider => box;
         public PlayerMovementData Movement => movement;
         public bool IsGrounded { get; private set; }
         public bool IsCrouchCollider { get; private set; }
