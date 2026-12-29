@@ -541,7 +541,10 @@ namespace Game.EditorTools
             SliceStrip(path, fw, fh);
         }
 
-        static void SliceStrip(string path, int fw, int fh)
+        static void SliceStrip(string path, int fw, int fh) => SliceStrip(path, fw, fh, null);
+
+        /// <summary>Igual, con el pivote en píxeles desde abajo a la izquierda (null = centro del frame).</summary>
+        static void SliceStrip(string path, int fw, int fh, Vector2Int? pivotPixels)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null) return;
@@ -596,8 +599,10 @@ namespace Game.EditorTools
                     name = name,
                     spriteID = existing.TryGetValue(name, out var id) ? id : GUID.Generate(),
                     rect = new Rect(cell.x, cell.y, cell.width, cell.height),
-                    alignment = SpriteAlignment.Center,
-                    pivot = Center,
+                    alignment = pivotPixels.HasValue ? SpriteAlignment.Custom : SpriteAlignment.Center,
+                    pivot = pivotPixels.HasValue
+                        ? new Vector2((float)pivotPixels.Value.x / fw, (float)pivotPixels.Value.y / fh)
+                        : Center,
                 });
             }
             provider.SetSpriteRects(rects.ToArray());

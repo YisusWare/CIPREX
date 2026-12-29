@@ -20,5 +20,7 @@ namespace Game.Combat
         public float knockback;
         /// <summary>Segundos de aturdimiento; 0 = ninguno. Opcional (10.1).</summary>
         public float stunDuration;
+        /// <summary>Congelamiento que suma este golpe; 0 = ninguno. Opcional (10.1, rayo congelante).</summary>
+        public float freezeBuildup;
     }
 }

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c570871458de743a753e46950e0f43, type: 3}
+  m_Name: FlyingRobot_Blaster
+  m_EditorClassIdentifier: Game.Gameplay::Game.Enemies.EnemyWeaponData
+  projectilePrefab: {fileID: 4062256291247892194, guid: 9863394dd6a66504cac4146000fafcbb, type: 3}
+  damage: 2
+  projectileSpeed: 6
+  aimMode: 3
+  fireInterval: 2
+  burstCount: 3
+  burstInterval: 0.12
+  windup: 0.4
+  fireSfx: {fileID: 11400000, guid: e47a0b18e7ebcca4084854bad9bbbff9, type: 2}

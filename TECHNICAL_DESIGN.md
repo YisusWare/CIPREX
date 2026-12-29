@@ -1,6 +1,6 @@
 # Documento Técnico — Run & Gun 2D
 
-> **Estado:** borrador v41 (2026-12-04)
+> **Estado:** borrador v47 (2026-12-28)
 > **Motor:** Unity 6 · **Plataforma:** PC (teclado y gamepad) · **Arte:** pixel art hecho en Piskel
 > **Referencias:** Metal Slug (personaje dividido en dos mitades), Mega Man (habilidades), Mega Man X (dash)
 > Las secciones marcadas con **[DECIDIR]** son decisiones abiertas y las marcadas con **[AJUSTAR]** son valores que se afinan al probar. Todas están en la sección 17.
@@ -1115,6 +1115,8 @@ Las habilidades **no las entregan los jefes**. Cada habilidad es un **colecciona
 - `MissionData.abilityPickups` lista los coleccionables de esa misión, para que la pantalla de selección muestre cuáles faltan sin cargar la escena (15.1).
 - **Validación en el editor** (menú `Game/Validate`): cada `AbilityData` está en exactamente un `MissionData.abilityPickups`, y cada escena tiene un `AbilityPickup` por cada habilidad de su lista.
 
+**Implementación (Hito 5):** `Level/AbilityPickup.cs` (prefab `Prefabs/Level/AbilityPickup`). Usa el icono de la habilidad como sprite y flota. El dueño se busca solo en el editor (`OnValidate`). Al tocarlo: `Disabled` 1.25 s, `Sfx_AbilityPickup`, evento `AbilityPickup.Collected` (el HUD muestra icono y "Habilidad — Dueño" con `LevelNotices`) y guardado (`PlayerAbilities.Unlock` si el dueño es el personaje actual, `GameManager.UnlockAbility` si no). `requires` ya está en el componente; `Game/Validate` y `MissionData.abilityPickups` llegan con `MissionData` (Hito 6).
+
 ### 8.10 Agregar una habilidad nueva
 
 Con el diseño de esta sección, agregar una habilidad (en la V1 o en la V2) es casi todo trabajo de datos y arte:
@@ -1248,6 +1250,11 @@ No hay pickup de vida extra, porque las vidas son infinitas.
 
 Los enemigos sueltan pickups según una tabla de probabilidades en `EnemyData`. Los pickups definidos por datos (`PickupData`) desaparecen tras unos segundos si los soltó un enemigo.
 
+**Implementación (Hito 5):**
+- `PickupData`: `kind` (`Health`/`Energy`), `amount`, `frames` + `fps`, `dropLifetime` (8 s), `blinkTime` (2 s), `sfx` y `prefab`. Cuatro assets en `Data/Pickups`: pequeña 2 y grande 10 de vida y de energía **[AJUSTAR]**.
+- `Pickup` (prefab genérico `Prefabs/Level/Pickup`, capa `Pickup`): cuerpo dinámico con gravedad que se apoya en el suelo. Se recoge cuando su caja toca el collider del jugador (consulta por *bounds*, no por la matriz: `Player` y `Pickup` no chocan, para que no lo empuje). Se recoge aunque la barra esté llena.
+- Arte: `Art/Pickups/Pickup_<Nombre>.png` (placeholders de 8×8 y 12×12, pivote abajo al centro). Con varios frames en el asset, se animan en bucle.
+
 ---
 
 ## 11. Física y capas
@@ -1315,7 +1322,7 @@ Action Map `Dialogue`: `Advance` (Espacio, J, Enter / A, X) y `Skip` (Esc / Star
 - Cinemachine Camera con *Position Composer* y *dead zone* horizontal.
 - El objetivo de la cámara se asigna por código (`SetTarget`), no se deja fijo al jugador en el editor. Así se puede cambiar a un vehículo (18.4).
 - *Look ahead* ligero en la dirección en la que mira el jugador, más notorio durante el dash **[AJUSTAR]**.
-- `CinemachineConfiner2D` por sección del nivel.
+- `CinemachineConfiner2D` por sección del nivel. **Implementación (Hito 5):** cada sección es un `CameraSection` (un `PolygonCollider2D` trigger en la capa `Ignore Raycast` con el área que puede mostrar la cámara). `CameraSectionController` (en la Cinemachine Camera, junto al confiner) cambia el `BoundingShape2D` a la sección que contiene al jugador; en las zonas donde dos secciones se traslapan se queda la actual. En la escena de prueba hay dos secciones que se traslapan en x 76..80.
 - **Puertas de jefe:** al entrar a la sala del jefe, la cámara se fija a la sala (20 tiles de ancho = una pantalla).
 - Pixel Perfect Camera en la cámara principal, con la extensión `CinemachinePixelPerfect` en la Cinemachine Camera.
 
@@ -1368,6 +1375,22 @@ Con 22 enemigos, cada uno no puede ser una clase hecha a mano. Se arman con **pi
 - **Generadores** (`EnemySpawner`): crean enemigos del pool con un máximo vivo al mismo tiempo (araña spawner).
 - **`BounceTop`**: si el jugador cae sobre la parte de arriba, rebota con `LocomotionFSM.Bounce` (el mismo del tajo hacia abajo) y no recibe daño (medusa).
 - **`Grab`**: atrapa al jugador y lo pasa al estado `Grabbed` (6.2) (mantis atea).
+
+**Implementación (Hito 5):**
+- `Enemy` (en todos): vida, daño recibido (flash, empuje según `knockbackResistance`, aturdimiento, medidor de congelamiento), muerte y la FSM. `Stunned`, `Frozen` y `Dead` son suyos; al terminar los dos primeros vuelve al estado de alerta del cerebro.
+- `EnemyBrain` (uno por tipo: `SoldierBrain`, `TurretBrain`, `FlyerBrain`…): solo crea los estados de la biblioteca y sus transiciones. Cada estado recibe una función de transición que se evalúa en cada frame; si devuelve otro estado, se cambia. Así los estados (`EnemyIdleState`, `EnemyPatrolState`, `EnemyShootState`, `EnemyFlyToPointsState`…) se reutilizan entre enemigos y un enemigo nuevo es un cerebro de pocas líneas.
+- `EnemyWeapon`: dispara el `EnemyWeaponData` (espera inicial `windup`, ráfagas y cadencia) desde una boca (`Muzzle`, mirando a la derecha) o desde el centro a `muzzleRadius` (torreta, robot volador). El modo `Arc` (parábola) dispara directo hasta que se implemente con el escarabajo.
+- Los enemigos apuntan a `PlayerController.Main`. La detección usa rango, línea de visión (`solidMask`) y, para los que disparan en horizontal, `verticalTolerance`.
+- **Proyectil enemigo** (`Bullet_Enemy`): capa `EnemyProjectile`, `Projectile` con `targetMask = PlayerHurtbox`, collider trigger y `Rigidbody2D` cinemático para que la espada lo destruya.
+- **Prefab de enemigo:** raíz (capa `Enemy`, `Rigidbody2D`; dinámico con collider físico si camina, cinemático si vuela o está fijo) con `Visual` (se voltea), `Hurtbox` (capa `EnemyHurtbox`), `Contact` (`ContactDamage` contra `PlayerHurtbox`), `FrozenSolid` (capa `Ground`, activo solo congelado) e `Ice`.
+- **Arte:** un sprite por enemigo en `Art/Enemies/`, con pivote en los pies (los voladores, al centro). Los tres primeros los recorta el setup de `Enemies.png` la primera vez; se reemplazan con el mismo nombre. El arte de `Enemies.png` mira a la izquierda (`artFacesRight = false`).
+- **Animación (`EnemyAnimator`):** por sprites, sin Animator. Clips por nombre: `Idle`, `Walk`, `Fly`, `Shoot`, `Flip` (darse la vuelta) y `Stunned`; cada enemigo usa los que tenga y, si falta uno, el sprite fijo. Prioridad: `Flip` → `Stunned` → `Shoot` (mientras apunta se queda en su último frame; cada disparo lo reinicia) → `Walk`/`Fly` si se mueve → `Idle`. Congelado se queda en el frame actual.
+- **Muerte:** si el enemigo tiene clips de muerte (`Death`, `Death2`, `Death3`…), al morir se elige uno al azar, se reproduce, se queda en el último frame (`deathHold`, 0.6 s **[AJUSTAR]**), parpadea (`deathBlink`, 0.6 s) y desaparece; el cuerpo deja de dañar y de recibir daño al instante. Sin clips de muerte, desaparece con la explosión.
+- **Darse la vuelta:** si el enemigo tiene `Flip`, `Enemy.TurnTo` lo reproduce quieto y sin disparar, y cambia de dirección al terminar. El clip se dibuja girando desde la izquierda hacia la derecha; para el otro sentido se voltea.
+- **Arte de animación:** tiras horizontales en `Art/Enemies/<Enemigo>/<Enemigo>_<Clip>.png` (por ejemplo, `Soldier/Soldier_Walk.png`), mirando a la izquierda, a 10 fps (`Shoot`, 12). El setup las corta con el tamaño de frame y el pivote de cada enemigo (en `GameSetup.Enemies.cs`) y llena el `EnemyAnimator`. Soldado: frames de 42×42, pies en (22, 2); `Soldier_Shoot` tiene su propio pivote (23, 5) porque está dibujado 3 px más arriba. Torreta: 48×56, pies en (24, 0). Robot volador: 48×48, centro en (24, 24); clips `Fly`, `Shoot`, `Flip` y `Death`; dispara desde la punta del cañón (`Muzzle` en (0.44, −0.88) hacia delante) y no dispara mientras se gira; desaparece al terminar su clip de muerte (*Death Hold* y *Death Blink* en 0).
+- **Pruebas:** el menú contextual de `Enemy` (clic derecho en el componente, en Play) tiene "Probar: aturdir", "Probar: congelar" y "Probar: empujar", mientras no existan las habilidades que lo hacen.
+- **Reaparición:** `EnemyRespawner` (uno por escena, orden de ejecución −500) guarda al cargar una copia apagada de cada enemigo colocado. Al reaparecer el jugador después de morir (`PlayerController.Respawned`), destruye los enemigos que haya y crea copias nuevas en su sitio, y quita los pickups que soltaron (`Pickup.ClearDropped`).
+- **Drops:** `EnemyData.drops` (`PickupDrop[]`: pickup y probabilidad). Al morir se tira una sola vez y suelta como mucho uno; no suelta nada si murió en un foso o en pinchos. Tabla por defecto: vida y energía pequeñas 12 % cada una, grandes 3 % cada una **[AJUSTAR]**.
 
 **Estados especiales:**
 - `Stunned`: se activa cuando el daño trae `stunDuration` y el enemigo puede aturdirse (10.1); al terminar vuelve a `Alert`.
@@ -1530,8 +1553,8 @@ Una lista de `MissionData` en un asset `MissionCatalog` define **el orden de los
 
 ### 15.2 Niveles
 
-- **Checkpoints:** al morir se reaparece en el último checkpoint activado.
-- **Peligros:** pinchos y fosos (muerte instantánea), plataformas móviles y plataformas que caen.
+- **Checkpoints:** al morir se reaparece en el último checkpoint activado. `Checkpoint` (prefab `Prefabs/Level/Checkpoint`): se activa cuando el jugador entra en su zona y solo si su `order` es mayor que el del activo (no se retrocede). El jugador reaparece en su posición. Bandera gris/verde (`Art/Level/Checkpoint_Off/On.png`, 16×32) y `Sfx_Checkpoint`.
+- **Peligros:** pinchos y fosos (muerte instantánea), plataformas móviles y plataformas que caen. Pinchos y fosos usan `ContactDamage` con `instantKill` y `targetMask` = `PlayerHurtbox` + `EnemyHurtbox` (también matan enemigos): prefab `Prefabs/Level/Spikes` (1 tile, se estira con el tamaño del sprite y del collider) y una zona de muerte bajo el nivel para los fosos sin fondo.
 - Tilemaps de Unity con grid de 1 unidad (16 px), *Tilemap Collider 2D* (*Composite Operation = Merge*) + *Composite Collider 2D* para el suelo.
 - **El suelo usa *Geometry Type = Polygons*** (sólido), no *Outlines*: con *Outlines* el collider es solo un contorno hueco y, si el jugador queda un poco metido en el suelo, la física no lo empuja hacia fuera y lo atraviesa. Las plataformas atravesables sí usan *Outlines*. `PlayerPhysicsMonitor` (en el prefab del jugador, solo en el editor y en builds de desarrollo) avisa en la consola si el jugador se hunde en un tile sólido o cae fuera del nivel, con el historial de los últimos pasos de física (F9 lo muestra en cualquier momento).
 
@@ -1566,6 +1589,7 @@ Hay tres tipos de obstáculo. Cada uno pide una **interacción**, y cada habilid
 - Como el jugador puede llegar a cualquier misión sin la habilidad necesaria, estos obstáculos **nunca** deben cerrar el camino principal, tampoco en el nivel final. Solo sirven para caminos secretos, atajos, pickups y coleccionables de habilidad. Al repetir misiones con el otro personaje o con nuevas habilidades, el jugador puede volver por ellos.
 - Los obstáculos destruidos **no** se guardan: reaparecen al reiniciar la misión. Al morir y volver al checkpoint, siguen destruidos.
 - Un componente `AbilityObstacleTilemap` en cada Tilemap guarda la configuración (interacción que pide, modo instantáneo o por calor, sprites por etapa y VFX) y el estado de cada celda.
+- **Implementación (Hito 5):** `Level/AbilityObstacleTilemap.cs`. Modo `Instant` (borra la celda tocada) o `Heat` (`meltTime` 0.75 s, `coolPerSecond` 0.5, `heatStages`: tiles de más caliente a menos, el original es la etapa 0). La celda se busca un poco hacia dentro del punto de impacto en la dirección del golpe. Al destruirse: `Explosion` solo visual y `Sfx_BlockBreak` / `Sfx_SteelMelt`. Tiles placeholder en `Art/Tiles`: `Tile_BreakBlock`, `Tile_Steel`, `Tile_Steel_Hot` y `Tile_Steel_Red`. En la escena de prueba: muro de bloques en x 157 y de acero en x 161 (de suelo a techo), con un prisionero detrás de cada uno.
 
 **Bloques destructibles (taladro):**
 - Al recibir un taladro, se borra el tile en la celda del impacto (`tilemap.SetTile(celda, null)`), se reproduce un VFX y el taladro se detiene.
@@ -1573,7 +1597,7 @@ Hay tres tipos de obstáculo. Cada uno pide una **interacción**, y cada habilid
 
 **Muros de acero (lanzallamas):**
 - La llama hace un raycast contra `Ground` y `AbilityObstacle`. Si lo primero que toca es acero, la llama se recorta ahí y **calienta esa celda** (`TryInteract` con `dt`).
-- Cada celda acumula calor: `calor += dt` mientras la llama la toca. Se funde al llegar a **1.5 s** de llama continua **[AJUSTAR]** (unos 9 de energía con el costo actual).
+- Cada celda acumula calor: `calor += dt` mientras la llama la toca. Se funde al llegar a **0.75 s** de llama continua **[AJUSTAR]** (la mitad de energía que con el valor anterior de 1.5 s).
 - Si se deja de calentar, la celda **se enfría** a 0.5 de calor por segundo **[AJUSTAR]**. Así no se puede fundir un muro con toques cortos separados.
 - **Feedback visual por etapas:** el tile cambia de sprite según el calor (normal → caliente → al rojo vivo), con `SetTile` a la variante correspondiente. Al fundirse, se borra el tile y se reproduce un VFX de metal derretido.
 - Un muro de varios bloques se funde **de uno en uno**, desde el lado donde está el jugador.
@@ -1597,6 +1621,7 @@ Como en *Gravity Circuit*, cada nivel esconde **3 prisioneros**. Al rescatarlos 
 - `Prisoner` (en la escena): un id único (por ejemplo, `forest_p1`), su sprite y su celda. Al cargar la escena revisa en `GameManager` si ya fue rescatado y, si es así, no aparece.
 - `MissionData.prisonerIds`: los ids de los prisioneros del nivel, para mostrar el progreso sin cargar la escena. El total se calcula sumando los del `MissionCatalog`.
 - **Validación** (`Game/Validate`): cada nivel tiene 3 ids únicos en `MissionData.prisonerIds` y un `Prisoner` en la escena por cada uno.
+- **Implementación (Hito 5):** `Level/Prisoner.cs` (prefab `Prefabs/Level/Prisoner`, placeholder de 16×24 con pose de agradecimiento). Se rescata al tocarlo: pose de agradecimiento 0.6 s, teletransporte hacia arriba 0.4 s, `Sfx_PrisonerRescue`, `GameManager.RescuePrisoner(id)` (guarda en el acto en `SaveData.rescuedPrisoners`) y el HUD muestra "Prisioneros N/3" 3 s. El total del nivel son los `Prisoner` de la escena. `MissionData.prisonerIds` y la validación quedan para el Hito 6. Para volver a probarlos: **Game → Save → Borrar todos los guardados**.
 
 ### 15.3 Opciones de PC
 
@@ -1949,6 +1974,7 @@ Marca cada casilla al importar el clip y asignarlo a su `SfxData` (en `Assets/_P
 | [ ] | Coleccionable de habilidad | `Sfx_AbilityPickup` | 1 | Jingle corto al recogerlo (8.9) |
 | [ ] | Prisionero rescatado | `Sfx_PrisonerRescue` | 1 | Agradecimiento + teletransporte (15.2) |
 | [ ] | Pickup de energía | `Sfx_PickupEnergy` | 1 | |
+| [ ] | Checkpoint activado | `Sfx_Checkpoint` | 1 | |
 | [ ] | Bloque roto | `Sfx_BlockBreak` | 1–2 | Taladro contra un bloque destructible |
 | [ ] | Fuego (loop) | `Sfx_FireLoop` | 1 | Suena cerca de los tiles de fuego |
 | [ ] | Fuego apagado | `Sfx_FireExtinguish` | 1–2 | Chorro de agua contra el fuego (vapor) |
@@ -2256,15 +2282,15 @@ Ordenadas de la más sencilla a la más compleja; cada una agrega una pieza nuev
 - [x] `CharacterData` (5.4): mover vida, energía, `PlayerMovementData`, `BusterData` y habilidades al asset del personaje; `PlayerController.Initialize` y spawn del jugador desde datos
 
 ### Hito 5 — Enemigos base y nivel de prueba
-- [ ] Arquitectura de enemigos por piezas (14.1): `EnemyData`, `EnemyWeaponData`, biblioteca de estados, `OnDeath`
+- [ ] Arquitectura de enemigos por piezas (14.1): `EnemyData`, `EnemyWeaponData`, biblioteca de estados, `OnDeath` — código listo, falta probar
 - [ ] Primeros enemigos, que cubren las piezas básicas: **Torreta** (apunta en 8 direcciones), **Soldado** (patrulla y dispara) y **Robot volador** (vuelo por puntos), con `Stunned`, `Frozen` y reacción al empuje
-- [ ] `DamageZone` (8.7)
-- [ ] Pickups de vida y energía con drops
-- [ ] Peligros, checkpoints, muerte y respawn
-- [ ] `AbilityObstacleTilemap` en la capa `AbilityObstacle`, con interacciones `ObstacleInteraction` (`Break`, `Melt`): bloques destructibles (taladro) y muros de metal con calor acumulado (lanzallamas)
-- [ ] `AbilityPickup`: coleccionable de habilidad que recoge cualquier personaje y se desbloquea para su dueño, secuencia al recogerlo, guardado inmediato y validación de la cadena de obstáculos (8.9)
-- [ ] `Prisoner`: rescate, contador en pantalla, guardado inmediato y `MissionData.prisonerIds` (15.2)
-- [ ] Cámara con confiner por sección
+- [ ] `DamageZone` (8.7) — código listo (`Combat/DamageZone.cs`); se probará con la granada incendiaria y los charcos de ácido
+- [ ] Pickups de vida y energía con drops — código listo, falta probar
+- [ ] Peligros, checkpoints, muerte y respawn (con reaparición de enemigos) — código listo, falta probar
+- [ ] (código listo, falta probar) `AbilityObstacleTilemap` en la capa `AbilityObstacle`, con interacciones `ObstacleInteraction` (`Break`, `Melt`): bloques destructibles (taladro) y muros de metal con calor acumulado (lanzallamas)
+- [ ] (código listo, falta probar; `Game/Validate` en el Hito 6) `AbilityPickup`: coleccionable de habilidad que recoge cualquier personaje y se desbloquea para su dueño, secuencia al recogerlo, guardado inmediato y validación de la cadena de obstáculos (8.9)
+- [ ] (código listo, falta probar; `MissionData.prisonerIds` en el Hito 6) `Prisoner`: rescate, contador en pantalla, guardado inmediato y `MissionData.prisonerIds` (15.2)
+- [ ] Cámara con confiner por sección — código listo, falta probar
 - [ ] Escaleras: estado `Climb`, `LadderTilemap` (capa `Ladder`) y clips `FullBody_Climb`, `FullBody_ClimbTop` y `Legs_Ladder` (6.3)
 
 ### Hito 6 — Simulador y Bosque completos

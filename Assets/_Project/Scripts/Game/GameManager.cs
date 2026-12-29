@@ -162,6 +162,28 @@ namespace Game
             Save();
         }
 
+        /// <summary>¿El personaje ya tiene la habilidad? (coleccionables ya recogidos, 8.9)</summary>
+        public bool IsAbilityUnlocked(CharacterData character, AbilityData ability)
+        {
+            if (character == null || ability == null) return false;
+            return GetCharacter(character.id).unlockedAbilities.Contains(ability.id);
+        }
+
+        public bool IsPrisonerRescued(string prisonerId)
+        {
+            EnsureGameLoaded();
+            return !string.IsNullOrEmpty(prisonerId) && Data.rescuedPrisoners.Contains(prisonerId);
+        }
+
+        /// <summary>Prisionero rescatado: se guarda en el acto (15.2, 15.4).</summary>
+        public void RescuePrisoner(string prisonerId)
+        {
+            EnsureGameLoaded();
+            if (string.IsNullOrEmpty(prisonerId) || Data.rescuedPrisoners.Contains(prisonerId)) return;
+            Data.rescuedPrisoners.Add(prisonerId);
+            Save();
+        }
+
         /// <summary>Misión completada (Hito 6): se guarda junto con el último personaje usado.</summary>
         public void CompleteMission(string missionId, CharacterData character)
         {

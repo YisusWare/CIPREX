@@ -105,6 +105,7 @@ namespace Game.Player
                 p.health.Refill();
                 p.energy.RefillFull(); // al empezar el nivel y al reaparecer (8.6)
                 timer = p.spawnDuration;
+                if (p.life.Previous == p.dead) p.NotifyRespawned();
             }
 
             public override void Tick(float dt)

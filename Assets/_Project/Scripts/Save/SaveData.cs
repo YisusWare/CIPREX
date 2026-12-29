@@ -20,6 +20,7 @@ namespace Game.Save
         /// <summary>CharacterData.id del último personaje usado.</summary>
         public string lastCharacter;
         public List<CharacterProgress> characters = new();
+        public List<string> rescuedPrisoners = new();               // Prisoner ids (15.2)
         public SaveStats stats = new();
 
         public static SaveData CreateNew() => new() { createdAt = DateTime.UtcNow.ToString("o") };

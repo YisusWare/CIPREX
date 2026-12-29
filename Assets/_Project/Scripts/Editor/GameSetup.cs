@@ -109,6 +109,8 @@ namespace Game.EditorTools
             foreach (var name in SfxNames) EnsureSfx(name);
             CreateHito4ArtAndData();
             CreateLadderArt();
+            CreatePickupArt();
+            CreateObstacleArt();
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Arte placeholder, tiles y datos listos.");
         }
@@ -126,6 +128,9 @@ namespace Game.EditorTools
             CreateDamageZonePrefab();
             CreatePlayerPrefab();
             CreateAbilityPrefabsAndData();
+            CreateEnemyPrefabsAndData();
+            CreatePickupAndLevelPrefabs();
+            CreateCollectiblePrefabs();
             EnsureCharacterData();
             AssetDatabase.SaveAssets();
         }
@@ -194,8 +199,14 @@ namespace Game.EditorTools
             PlaceInstance(dummyPrefab, scene, testRoot, "Dummy_Plataforma", new Vector3(154f, 9f, 0f));
             PlaceInstance(zonePrefab, scene, testRoot, "ZonaDeDaño", new Vector3(25f, 0.5f, 0f));
 
+            // ---------- Enemigos del Hito 5 ----------
+            PlaceTestEnemies(scene);
+            PlaceHito5LevelObjects(scene, groundMap);
+            PlaceObstaclesAndCollectibles(scene, gridGO.transform);
+
             // ---------- Cámara ----------
             var vcam = SetupCamera(spawn);
+            AddCameraSections(vcam);
 
             // ---------- Jugador (sección 5.4) ----------
             // El jugador no se coloca en la escena: PlayerSpawner instancia el prefab del personaje.
@@ -235,7 +246,7 @@ namespace Game.EditorTools
             }
             collide.Add(("Platform", "PlayerProjectile")); // la granada rebota sobre las plataformas atravesables
             collide.Add(("Ladder", "Player")); // parte de arriba de las escaleras (plataforma de un sentido)
-            collide.Add(("Player", "Pickup"));
+            // Los pickups se recogen con una consulta (Pickup.cs): no chocan con el jugador para no empujarlo.
             collide.Add(("PlayerHurtbox", "Enemy"));
             collide.Add(("PlayerHurtbox", "Hazard"));
             collide.Add(("PlayerHurtbox", "EnemyProjectile"));
@@ -607,7 +618,11 @@ namespace Game.EditorTools
                 tilemapCollider.compositeOperation = Collider2D.CompositeOperation.Merge;
 
                 var composite = go.AddComponent<CompositeCollider2D>();
-                composite.geometryType = CompositeCollider2D.GeometryType.Outlines;
+                // Sólidos con Polygons (con Outlines el collider es hueco y se puede atravesar, 15.2);
+                // las plataformas atravesables, con Outlines.
+                composite.geometryType = oneWay
+                    ? CompositeCollider2D.GeometryType.Outlines
+                    : CompositeCollider2D.GeometryType.Polygons;
 
                 if (oneWay)
                 {

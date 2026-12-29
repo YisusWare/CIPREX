@@ -38,6 +38,24 @@ namespace Game.Player
         RespawningState respawning;
         DisabledState disabled;
 
+        /// <summary>El jugador actual (lo usan los enemigos para apuntar). Null si no hay.</summary>
+        public static PlayerController Main { get; private set; }
+
+        /// <summary>
+        /// Al reaparecer después de morir (no al empezar el nivel): los enemigos vuelven a su sitio y se
+        /// quitan los drops (Hito 5).
+        /// </summary>
+        public static event System.Action<PlayerController> Respawned;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Main = null;
+            Respawned = null;
+        }
+
+        void NotifyRespawned() => Respawned?.Invoke(this);
+
         /// <summary>El personaje que se está jugando (5.4). Null hasta que se llama Initialize.</summary>
         public CharacterData Character { get; private set; }
         public bool IsInitialized => Character != null;
@@ -106,6 +124,7 @@ namespace Game.Player
             }
 
             Character = character;
+            Main = this;
             motor.Configure(character.movement);
             inputReader.Configure(character.movement);
             buster.SetData(character.buster);
@@ -147,6 +166,7 @@ namespace Game.Player
 
         void OnDestroy()
         {
+            if (Main == this) Main = null;
             if (health == null) return;
             health.Damaged -= OnDamaged;
             health.Died -= OnDied;

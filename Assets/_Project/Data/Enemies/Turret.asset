@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09f3e961c866d2642ac51d6bcdddbba9, type: 3}
+  m_Name: Turret
+  m_EditorClassIdentifier: Game.Gameplay::Game.Enemies.EnemyData
+  displayName: Torreta
+  maxHealth: 6
+  contactDamage: 3
+  moveSpeed: 0
+  detectionRange: 9
+  verticalTolerance: 2
+  knockbackResistance: 1
+  knockbackDuration: 0.15
+  canBeStunned: 1
+  canBeFrozen: 1
+  freezeThreshold: 10
+  freezeDecayPerSecond: 2
+  freezeDuration: 3
+  drops:
+  - pickup: {fileID: 11400000, guid: 8e5fb358a3d3f2f4fa4dfa1a905de9c9, type: 2}
+    chance: 0.12
+  - pickup: {fileID: 11400000, guid: 2fcc20a5195696e4c8455d7fe65c4228, type: 2}
+    chance: 0.12
+  - pickup: {fileID: 11400000, guid: a111b83b28a851d4a9a132dcc11f119b, type: 2}
+    chance: 0.03
+  - pickup: {fileID: 11400000, guid: 76501d587fee60f45832c5ea21a1ca3d, type: 2}
+    chance: 0.03

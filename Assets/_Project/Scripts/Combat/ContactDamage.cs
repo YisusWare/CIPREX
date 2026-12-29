@@ -18,6 +18,13 @@ namespace Game.Combat
         [SerializeField] LayerMask targetMask;
 
         Collider2D area;
+
+        /// <summary>Lo asigna Enemy con EnemyData.contactDamage.</summary>
+        public int Damage
+        {
+            get => damage;
+            set => damage = value;
+        }
         ContactFilter2D filter;
         readonly List<Collider2D> results = new();
         readonly HashSet<IDamageable> damagedThisStep = new();

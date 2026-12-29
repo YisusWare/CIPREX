@@ -263,6 +263,8 @@ namespace Game.EditorTools
             SetRef(hud, "abilityIcon", icon);
             SetRef(hud, "abilityName", text);
             SetRef(hud, "saveIcon", saveIcon);
+
+            AddLevelNotices(canvasGO);
         }
 
         static SegmentedBar CreateBar(Transform parent, string name, Vector2 position, Sprite segment, Color full, Color empty)
