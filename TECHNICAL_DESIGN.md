@@ -1,6 +1,6 @@
 # Documento Técnico — Run & Gun 2D
 
-> **Estado:** borrador v47 (2026-12-28)
+> **Estado:** borrador v50 (2026-12-29)
 > **Motor:** Unity 6 · **Plataforma:** PC (teclado y gamepad) · **Arte:** pixel art hecho en Piskel
 > **Referencias:** Metal Slug (personaje dividido en dos mitades), Mega Man (habilidades), Mega Man X (dash)
 > Las secciones marcadas con **[DECIDIR]** son decisiones abiertas y las marcadas con **[AJUSTAR]** son valores que se afinan al probar. Todas están en la sección 17.
@@ -1387,7 +1387,7 @@ Con 22 enemigos, cada uno no puede ser una clase hecha a mano. Se arman con **pi
 - **Animación (`EnemyAnimator`):** por sprites, sin Animator. Clips por nombre: `Idle`, `Walk`, `Fly`, `Shoot`, `Flip` (darse la vuelta) y `Stunned`; cada enemigo usa los que tenga y, si falta uno, el sprite fijo. Prioridad: `Flip` → `Stunned` → `Shoot` (mientras apunta se queda en su último frame; cada disparo lo reinicia) → `Walk`/`Fly` si se mueve → `Idle`. Congelado se queda en el frame actual.
 - **Muerte:** si el enemigo tiene clips de muerte (`Death`, `Death2`, `Death3`…), al morir se elige uno al azar, se reproduce, se queda en el último frame (`deathHold`, 0.6 s **[AJUSTAR]**), parpadea (`deathBlink`, 0.6 s) y desaparece; el cuerpo deja de dañar y de recibir daño al instante. Sin clips de muerte, desaparece con la explosión.
 - **Darse la vuelta:** si el enemigo tiene `Flip`, `Enemy.TurnTo` lo reproduce quieto y sin disparar, y cambia de dirección al terminar. El clip se dibuja girando desde la izquierda hacia la derecha; para el otro sentido se voltea.
-- **Arte de animación:** tiras horizontales en `Art/Enemies/<Enemigo>/<Enemigo>_<Clip>.png` (por ejemplo, `Soldier/Soldier_Walk.png`), mirando a la izquierda, a 10 fps (`Shoot`, 12). El setup las corta con el tamaño de frame y el pivote de cada enemigo (en `GameSetup.Enemies.cs`) y llena el `EnemyAnimator`. Soldado: frames de 42×42, pies en (22, 2); `Soldier_Shoot` tiene su propio pivote (23, 5) porque está dibujado 3 px más arriba. Torreta: 48×56, pies en (24, 0). Robot volador: 48×48, centro en (24, 24); clips `Fly`, `Shoot`, `Flip` y `Death`; dispara desde la punta del cañón (`Muzzle` en (0.44, −0.88) hacia delante) y no dispara mientras se gira; desaparece al terminar su clip de muerte (*Death Hold* y *Death Blink* en 0).
+- **Arte de animación:** tiras horizontales en `Art/Enemies/<Enemigo>/<Enemigo>_<Clip>.png` (por ejemplo, `Soldier/Soldier_Walk.png`), mirando a la izquierda, a 10 fps (`Shoot`, 12). El setup las corta con el tamaño de frame y el pivote de cada enemigo (en `GameSetup.Enemies.cs`) y llena el `EnemyAnimator`. Soldado: frames de 42×42, pies en (22, 2); `Soldier_Shoot` tiene su propio pivote (23, 5) porque está dibujado 3 px más arriba. Torreta: 48×56, base en (24, 6); clips **por dirección** `Turret_<Dir>_Shoot` y `Turret_<Dir>_Death` con `Dir` = `Horizontal`, `DiagUp`, `Diag` (diagonal abajo; también vale `DiagDown`), `Up` y `Down`. `EnemyAnimator` elige la dirección con `EnemyWeapon.AimDirection` (el lado lo da el volteo); sin `Idle`, quieta muestra el primer frame del disparo de la última dirección, y al morir usa la muerte de esa dirección. Dos cañones: `Turret_Cannon` dispara ráfagas de 2 balas separadas 2 frames del clip (0.167 s); la boca sale de `EnemyWeapon.aimMuzzles` (una por dirección, desde los pies: horizontal (1.25, 1), diagonal arriba (1.19, 1.31), diagonal abajo (1.13, 0.63), arriba (0, 2.44), abajo (0, 0.06); se ven con Gizmos al seleccionar la torreta) y `EnemyWeapon.muzzleSpread` (0.31 u) alterna la boca de cada bala a cada lado del eje de tiro, y `EnemyAnimator.restartShootPerBurst` reproduce el disparo una vez por ráfaga. Las tiras pueden ser una cuadrícula (se cortan de izquierda a derecha y de arriba abajo, saltando celdas vacías). Robot volador: 48×48, centro en (24, 24); clips `Fly`, `Shoot`, `Flip` y `Death`; dispara desde la punta del cañón (`Muzzle` en (0.44, −0.88) hacia delante) y no dispara mientras se gira; desaparece al terminar su clip de muerte (*Death Hold* y *Death Blink* en 0).
 - **Pruebas:** el menú contextual de `Enemy` (clic derecho en el componente, en Play) tiene "Probar: aturdir", "Probar: congelar" y "Probar: empujar", mientras no existan las habilidades que lo hacen.
 - **Reaparición:** `EnemyRespawner` (uno por escena, orden de ejecución −500) guarda al cargar una copia apagada de cada enemigo colocado. Al reaparecer el jugador después de morir (`PlayerController.Respawned`), destruye los enemigos que haya y crea copias nuevas en su sitio, y quita los pickups que soltaron (`Pickup.ClearDropped`).
 - **Drops:** `EnemyData.drops` (`PickupDrop[]`: pickup y probabilidad). Al morir se tira una sola vez y suelta como mucho uno; no suelta nada si murió en un foso o en pinchos. Tabla por defecto: vida y energía pequeñas 12 % cada una, grandes 3 % cada una **[AJUSTAR]**.
@@ -2282,16 +2282,16 @@ Ordenadas de la más sencilla a la más compleja; cada una agrega una pieza nuev
 - [x] `CharacterData` (5.4): mover vida, energía, `PlayerMovementData`, `BusterData` y habilidades al asset del personaje; `PlayerController.Initialize` y spawn del jugador desde datos
 
 ### Hito 5 — Enemigos base y nivel de prueba
-- [ ] Arquitectura de enemigos por piezas (14.1): `EnemyData`, `EnemyWeaponData`, biblioteca de estados, `OnDeath` — código listo, falta probar
-- [ ] Primeros enemigos, que cubren las piezas básicas: **Torreta** (apunta en 8 direcciones), **Soldado** (patrulla y dispara) y **Robot volador** (vuelo por puntos), con `Stunned`, `Frozen` y reacción al empuje
+- [x] Arquitectura de enemigos por piezas (14.1): `EnemyData`, `EnemyWeaponData`, biblioteca de estados, `OnDeath`
+- [x] Primeros enemigos, que cubren las piezas básicas: **Torreta** (apunta en 8 direcciones), **Soldado** (patrulla y dispara) y **Robot volador** (vuelo por puntos), con `Stunned`, `Frozen` y reacción al empuje
 - [ ] `DamageZone` (8.7) — código listo (`Combat/DamageZone.cs`); se probará con la granada incendiaria y los charcos de ácido
-- [ ] Pickups de vida y energía con drops — código listo, falta probar
-- [ ] Peligros, checkpoints, muerte y respawn (con reaparición de enemigos) — código listo, falta probar
-- [ ] (código listo, falta probar) `AbilityObstacleTilemap` en la capa `AbilityObstacle`, con interacciones `ObstacleInteraction` (`Break`, `Melt`): bloques destructibles (taladro) y muros de metal con calor acumulado (lanzallamas)
-- [ ] (código listo, falta probar; `Game/Validate` en el Hito 6) `AbilityPickup`: coleccionable de habilidad que recoge cualquier personaje y se desbloquea para su dueño, secuencia al recogerlo, guardado inmediato y validación de la cadena de obstáculos (8.9)
-- [ ] (código listo, falta probar; `MissionData.prisonerIds` en el Hito 6) `Prisoner`: rescate, contador en pantalla, guardado inmediato y `MissionData.prisonerIds` (15.2)
-- [ ] Cámara con confiner por sección — código listo, falta probar
-- [ ] Escaleras: estado `Climb`, `LadderTilemap` (capa `Ladder`) y clips `FullBody_Climb`, `FullBody_ClimbTop` y `Legs_Ladder` (6.3)
+- [x] Pickups de vida y energía con drops
+- [x] Peligros, checkpoints, muerte y respawn (con reaparición de enemigos)
+- [x] `AbilityObstacleTilemap` en la capa `AbilityObstacle`, con interacciones `ObstacleInteraction` (`Break`, `Melt`): bloques destructibles (taladro) y muros de metal con calor acumulado (lanzallamas)
+- [x] (`Game/Validate` pasa al Hito 6, con `MissionData`) `AbilityPickup`: coleccionable de habilidad que recoge cualquier personaje y se desbloquea para su dueño, secuencia al recogerlo, guardado inmediato y validación de la cadena de obstáculos (8.9)
+- [x] (`MissionData.prisonerIds` pasa al Hito 6) `Prisoner`: rescate, contador en pantalla, guardado inmediato y `MissionData.prisonerIds` (15.2)
+- [x] Cámara con confiner por sección
+- [ ] Escaleras: estado `Climb`, `LadderTilemap` (capa `Ladder`) y clips `FullBody_Climb`, `FullBody_ClimbTop` y `Legs_Ladder` (6.3) — código listo; faltan los clips y probarlas
 
 ### Hito 6 — Simulador y Bosque completos
 

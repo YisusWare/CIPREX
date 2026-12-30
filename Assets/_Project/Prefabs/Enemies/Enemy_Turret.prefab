@@ -66,7 +66,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 1.6}
+  m_Offset: {x: 0, y: 1.25}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -76,7 +76,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.9, y: 2.8}
+  m_Size: {x: 2.2, y: 2.4}
   m_EdgeRadius: 0
 --- !u!1 &2850977894586607197
 GameObject:
@@ -144,7 +144,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 1.6}
+  m_Offset: {x: 0, y: 1.25}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -154,7 +154,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.9, y: 2.8}
+  m_Size: {x: 2.2, y: 2.4}
   m_EdgeRadius: 0
 --- !u!1 &3390200223492123192
 GameObject:
@@ -223,7 +223,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 1.6}
+  m_Offset: {x: 0, y: 1.25}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -233,7 +233,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.7099999, y: 2.52}
+  m_Size: {x: 1.98, y: 2.16}
   m_EdgeRadius: 0
 --- !u!114 &2551583574732413172
 MonoBehaviour:
@@ -278,8 +278,8 @@ Transform:
   m_GameObject: {fileID: 5142428658234237132}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.6, z: 0}
-  m_LocalScale: {x: 1.9, y: 2.8, z: 1}
+  m_LocalPosition: {x: 0, y: 1.25, z: 0}
+  m_LocalScale: {x: 2.2, y: 2.4, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1816960638639774602}
@@ -561,7 +561,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Gameplay::Game.Enemies.EnemyWeapon
   data: {fileID: 11400000, guid: 47565807ca979ed478a4c1cbcc9ddaf0, type: 2}
   muzzle: {fileID: 0}
-  muzzleRadius: 1
+  muzzleRadius: 1.2
+  muzzleSpread: 0.3125
+  useAimMuzzles: 1
+  aimMuzzles:
+    horizontal: {x: 1.25, y: 1}
+    diagonalUp: {x: 1.1875, y: 1.3125}
+    diagonalDown: {x: 1.125, y: 0.625}
+    up: {x: 0, y: 2.4375}
+    down: {x: 0, y: 0.0625}
 --- !u!114 &554545829718307305
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -590,5 +598,106 @@ MonoBehaviour:
   enemy: {fileID: 3641863346103306401}
   target: {fileID: 1131362585138258739}
   weapon: {fileID: 3405705009250334463}
-  clips: []
+  clips:
+  - name: DiagUp_Shoot
+    frames:
+    - {fileID: -4485112952587560123, guid: 3c3b08983846e3041b812b4b68ec0716, type: 3}
+    - {fileID: 4929401522144555642, guid: 3c3b08983846e3041b812b4b68ec0716, type: 3}
+    - {fileID: -5848049029210869868, guid: 3c3b08983846e3041b812b4b68ec0716, type: 3}
+    - {fileID: 2146783453089912658, guid: 3c3b08983846e3041b812b4b68ec0716, type: 3}
+    fps: 12
+    loop: 0
+  - name: Diag_Shoot
+    frames:
+    - {fileID: -7030256393215613130, guid: 59132cc72a3cf824f9e3984bdfbdeb55, type: 3}
+    - {fileID: -3479309665227873589, guid: 59132cc72a3cf824f9e3984bdfbdeb55, type: 3}
+    - {fileID: -9074313302103968587, guid: 59132cc72a3cf824f9e3984bdfbdeb55, type: 3}
+    - {fileID: 2538782637920447415, guid: 59132cc72a3cf824f9e3984bdfbdeb55, type: 3}
+    fps: 12
+    loop: 0
+  - name: Down_Shoot
+    frames:
+    - {fileID: -4427762046426533444, guid: 2355b2f5f770ce543b012f87fd8f473b, type: 3}
+    - {fileID: -847516057511714077, guid: 2355b2f5f770ce543b012f87fd8f473b, type: 3}
+    - {fileID: -8638296489971817558, guid: 2355b2f5f770ce543b012f87fd8f473b, type: 3}
+    - {fileID: 8220497961217460451, guid: 2355b2f5f770ce543b012f87fd8f473b, type: 3}
+    fps: 12
+    loop: 0
+  - name: Horizontal_Shoot
+    frames:
+    - {fileID: 2928161732247667224, guid: 5323e6c07873b3042840e4104cc8ada2, type: 3}
+    - {fileID: -4492673807794203293, guid: 5323e6c07873b3042840e4104cc8ada2, type: 3}
+    - {fileID: 2270290274776898876, guid: 5323e6c07873b3042840e4104cc8ada2, type: 3}
+    - {fileID: -1105897094374477135, guid: 5323e6c07873b3042840e4104cc8ada2, type: 3}
+    fps: 12
+    loop: 0
+  - name: Up_Shoot
+    frames:
+    - {fileID: 4907958303806527380, guid: d689202da6e941541a888f4715db34c7, type: 3}
+    - {fileID: -1380901966146729630, guid: d689202da6e941541a888f4715db34c7, type: 3}
+    - {fileID: 64313892985039923, guid: d689202da6e941541a888f4715db34c7, type: 3}
+    - {fileID: -9040809526705466641, guid: d689202da6e941541a888f4715db34c7, type: 3}
+    fps: 12
+    loop: 0
+  - name: DiagUp_Death
+    frames:
+    - {fileID: 1566818238962151102, guid: 12fbc93e209068c4eb221f9399ff93ea, type: 3}
+    - {fileID: -4675232737815426375, guid: 12fbc93e209068c4eb221f9399ff93ea, type: 3}
+    - {fileID: -5440716106666666954, guid: 12fbc93e209068c4eb221f9399ff93ea, type: 3}
+    - {fileID: -195347465206143963, guid: 12fbc93e209068c4eb221f9399ff93ea, type: 3}
+    - {fileID: -9140721366034564688, guid: 12fbc93e209068c4eb221f9399ff93ea, type: 3}
+    - {fileID: 3777494430006450430, guid: 12fbc93e209068c4eb221f9399ff93ea, type: 3}
+    - {fileID: -3248649374195167438, guid: 12fbc93e209068c4eb221f9399ff93ea, type: 3}
+    - {fileID: 585739693004248992, guid: 12fbc93e209068c4eb221f9399ff93ea, type: 3}
+    fps: 10
+    loop: 0
+  - name: Diag_Death
+    frames:
+    - {fileID: -6649287538336431679, guid: be0f36d27f267614db8c6ccd691167b6, type: 3}
+    - {fileID: -2925651280451968933, guid: be0f36d27f267614db8c6ccd691167b6, type: 3}
+    - {fileID: -6263190643376713184, guid: be0f36d27f267614db8c6ccd691167b6, type: 3}
+    - {fileID: -7967329948618123437, guid: be0f36d27f267614db8c6ccd691167b6, type: 3}
+    - {fileID: 1720671134497303587, guid: be0f36d27f267614db8c6ccd691167b6, type: 3}
+    - {fileID: 339219242927453541, guid: be0f36d27f267614db8c6ccd691167b6, type: 3}
+    - {fileID: -5977909418601484499, guid: be0f36d27f267614db8c6ccd691167b6, type: 3}
+    - {fileID: -220904699396354489, guid: be0f36d27f267614db8c6ccd691167b6, type: 3}
+    fps: 10
+    loop: 0
+  - name: Down_Death
+    frames:
+    - {fileID: -8909912239585425134, guid: b16c6f94658074247ac7bbe41a083515, type: 3}
+    - {fileID: 2215656678486692824, guid: b16c6f94658074247ac7bbe41a083515, type: 3}
+    - {fileID: -6864748176506703817, guid: b16c6f94658074247ac7bbe41a083515, type: 3}
+    - {fileID: 965211557938947882, guid: b16c6f94658074247ac7bbe41a083515, type: 3}
+    - {fileID: -2579743179761941117, guid: b16c6f94658074247ac7bbe41a083515, type: 3}
+    - {fileID: -6687811951306121939, guid: b16c6f94658074247ac7bbe41a083515, type: 3}
+    - {fileID: 6842139899501971710, guid: b16c6f94658074247ac7bbe41a083515, type: 3}
+    - {fileID: -202467325751759966, guid: b16c6f94658074247ac7bbe41a083515, type: 3}
+    fps: 10
+    loop: 0
+  - name: Horizontal_Death
+    frames:
+    - {fileID: 9040490458118796051, guid: c4e3199f67468c441b6783fe729a2247, type: 3}
+    - {fileID: 5882449388628047213, guid: c4e3199f67468c441b6783fe729a2247, type: 3}
+    - {fileID: 2825993658150525592, guid: c4e3199f67468c441b6783fe729a2247, type: 3}
+    - {fileID: 5343619488626613345, guid: c4e3199f67468c441b6783fe729a2247, type: 3}
+    - {fileID: 6862399405193430649, guid: c4e3199f67468c441b6783fe729a2247, type: 3}
+    - {fileID: 4509011803354822160, guid: c4e3199f67468c441b6783fe729a2247, type: 3}
+    - {fileID: 6505130970621489086, guid: c4e3199f67468c441b6783fe729a2247, type: 3}
+    - {fileID: 2062761162177893874, guid: c4e3199f67468c441b6783fe729a2247, type: 3}
+    fps: 10
+    loop: 0
+  - name: Up_Death
+    frames:
+    - {fileID: 8696705357799836764, guid: 6332f19366234d84186d4f2b7f8f9b46, type: 3}
+    - {fileID: 5724489842183408792, guid: 6332f19366234d84186d4f2b7f8f9b46, type: 3}
+    - {fileID: -6845342891235611082, guid: 6332f19366234d84186d4f2b7f8f9b46, type: 3}
+    - {fileID: 3324636154030288907, guid: 6332f19366234d84186d4f2b7f8f9b46, type: 3}
+    - {fileID: 8783492809021757863, guid: 6332f19366234d84186d4f2b7f8f9b46, type: 3}
+    - {fileID: -4019464964213520023, guid: 6332f19366234d84186d4f2b7f8f9b46, type: 3}
+    - {fileID: 724976951300745239, guid: 6332f19366234d84186d4f2b7f8f9b46, type: 3}
+    - {fileID: -5411441520409911705, guid: 6332f19366234d84186d4f2b7f8f9b46, type: 3}
+    fps: 10
+    loop: 0
   moveThreshold: 0.05
+  restartShootPerBurst: 1

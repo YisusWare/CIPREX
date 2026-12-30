@@ -285,6 +285,14 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 331c120ad5e74ae49b8a9a8eb4edafea, type: 2}
   muzzle: {fileID: 776694418252430125}
   muzzleRadius: 0
+  muzzleSpread: 0
+  useAimMuzzles: 0
+  aimMuzzles:
+    horizontal: {x: 0, y: 0}
+    diagonalUp: {x: 0, y: 0}
+    diagonalDown: {x: 0, y: 0}
+    up: {x: 0, y: 0}
+    down: {x: 0, y: 0}
 --- !u!114 &8077563299107256817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -391,6 +399,7 @@ MonoBehaviour:
     fps: 10
     loop: 0
   moveThreshold: 0.05
+  restartShootPerBurst: 0
 --- !u!1 &5578295355038881419
 GameObject:
   m_ObjectHideFlags: 0

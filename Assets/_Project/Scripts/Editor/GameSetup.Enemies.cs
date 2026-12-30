@@ -90,8 +90,15 @@ namespace Game.EditorTools
             var cannon = EnsureWeapon(CannonDataPath, bullet, w =>
             {
                 w.damage = 3; w.projectileSpeed = 7f; w.aimMode = EnemyAimMode.EightWayAtPlayer;
-                w.fireInterval = 1.8f; w.burstCount = 1; w.windup = 0.5f;
+                w.fireInterval = 1.8f; w.burstCount = 2; w.burstInterval = TurretBurstInterval; w.windup = 0.5f;
             });
+            // Dos cañones: dos balas por disparo, una por cañón (antes era una sola).
+            if (cannon.burstCount == 1)
+            {
+                cannon.burstCount = 2;
+                cannon.burstInterval = TurretBurstInterval;
+                EditorUtility.SetDirty(cannon);
+            }
             var blaster = EnsureWeapon(BlasterDataPath, bullet, w =>
             {
                 w.damage = 2; w.projectileSpeed = 6f; w.aimMode = EnemyAimMode.AtPlayer;
@@ -128,9 +135,17 @@ namespace Game.EditorTools
 
             // Torreta: quieta; el disparo sale del centro en la dirección del tiro.
             EnsureEnemyPrefab(TurretPrefabPath, "Enemy_Turret", TurretSpritePath, turret, cannon,
-                dynamicBody: false, hurtSize: new Vector2(1.9f, 2.8f), hurtOffset: new Vector2(0f, 1.6f),
-                muzzle: Vector2.zero, muzzleRadius: 1f, addBrain: go => go.AddComponent<TurretBrain>(),
-                extraRefresh: go => SetupEnemyAnimations(go, "Turret", new Vector2Int(48, 56), new Vector2Int(24, 0)));
+                dynamicBody: false, hurtSize: TurretHurtSize, hurtOffset: TurretHurtOffset,
+                muzzle: Vector2.zero, muzzleRadius: 1.2f, addBrain: go => go.AddComponent<TurretBrain>(),
+                extraRefresh: go =>
+                {
+                    MigrateTurret(go);
+                    // Frames de 48×56; la base está en la fila 49 desde arriba (6 px libres debajo).
+                    // Clips por dirección: Turret_<Dir>_Shoot y Turret_<Dir>_Death (Horizontal, DiagUp, Diag, Up, Down).
+                    SetupEnemyAnimations(go, "Turret", new Vector2Int(48, 56), new Vector2Int(24, 6));
+                    // La animación de disparo se reproduce una vez por ráfaga (las dos balas), no por bala.
+                    SetBool(go.GetComponent<EnemyAnimator>(), "restartShootPerBurst", true);
+                });
 
             // Robot volador: cinemático, vuela entre sus puntos (hijos de Waypoints). Dispara desde la punta
             // del cañón (abajo, hacia delante).
@@ -151,6 +166,69 @@ namespace Game.EditorTools
                     // Frames de 48×48 con el pivote en el centro (vuela: no hay pies).
                     SetupEnemyAnimations(go, "FlyingRobot", new Vector2Int(48, 48), new Vector2Int(24, 24));
                 });
+        }
+
+        /// <summary>2 frames del clip de disparo (12 fps): la segunda bala sale con el retroceso del segundo cañón.</summary>
+        const float TurretBurstInterval = 2f / 12f;
+        /// <summary>Separación entre los dos cañones (u), perpendicular al disparo.</summary>
+        const float TurretMuzzleSpread = 0.3125f;
+
+        static readonly Vector2 TurretHurtSize = new Vector2(2.2f, 2.4f);
+        static readonly Vector2 TurretHurtOffset = new Vector2(0f, 1.25f);
+
+        /// <summary>Torreta con la caja provisional (1.9×2.8): la pasa al tamaño del arte final.</summary>
+        static void MigrateTurret(GameObject go)
+        {
+            var hurtT = go.transform.Find("Hurtbox");
+            var hurt = hurtT != null ? hurtT.GetComponent<BoxCollider2D>() : null;
+            if (hurt != null && (hurt.size - new Vector2(1.9f, 2.8f)).sqrMagnitude < 0.0001f)
+                ResizeEnemyBoxes(go, TurretHurtSize, TurretHurtOffset);
+            if (go.TryGetComponent(out EnemyWeapon weapon))
+            {
+                var so = new SerializedObject(weapon);
+                var radius = so.FindProperty("muzzleRadius");
+                if (Mathf.Approximately(radius.floatValue, 1f)) radius.floatValue = 1.2f;
+                var spread = so.FindProperty("muzzleSpread");
+                if (spread.floatValue == 0f) spread.floatValue = TurretMuzzleSpread;
+                // Boca por dirección, medida en el arte (base en (24, 6), mirando a la izquierda). [AJUSTAR]
+                so.FindProperty("useAimMuzzles").boolValue = true;
+                var m = so.FindProperty("aimMuzzles");
+                if (m.FindPropertyRelative("horizontal").vector2Value == Vector2.zero)
+                {
+                    m.FindPropertyRelative("horizontal").vector2Value = new Vector2(1.25f, 1f);       // (4, 34) px
+                    m.FindPropertyRelative("diagonalUp").vector2Value = new Vector2(1.1875f, 1.3125f); // (5, 29) px
+                    m.FindPropertyRelative("diagonalDown").vector2Value = new Vector2(1.125f, 0.625f); // (6, 40) px
+                    m.FindPropertyRelative("up").vector2Value = new Vector2(0f, 2.4375f);
+                    m.FindPropertyRelative("down").vector2Value = new Vector2(0f, 0.0625f);
+                }
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+        }
+
+        /// <summary>Hurtbox, daño por contacto, sólido de congelado y hielo con un tamaño nuevo.</summary>
+        static void ResizeEnemyBoxes(GameObject go, Vector2 size, Vector2 offset)
+        {
+            if (go.transform.Find("Hurtbox") is { } h && h.TryGetComponent(out BoxCollider2D hurt))
+            {
+                hurt.size = size;
+                hurt.offset = offset;
+            }
+            if (go.transform.Find("Contact") is { } c && c.TryGetComponent(out BoxCollider2D contact))
+            {
+                contact.size = size * 0.9f;
+                contact.offset = offset;
+            }
+            if (go.transform.Find("FrozenSolid") is { } s && s.TryGetComponent(out BoxCollider2D solid))
+            {
+                solid.size = size;
+                solid.offset = offset;
+            }
+            if (go.transform.Find("Ice") is { } ice)
+            {
+                ice.localPosition = offset;
+                ice.localScale = new Vector3(size.x, size.y, 1f);
+            }
         }
 
         static readonly Vector2 FlyerHurtSize = new Vector2(1.9f, 2.4f);
@@ -400,8 +478,19 @@ namespace Game.EditorTools
             // Clips de muerte: Death, Death2, Death3… (al morir se elige uno al azar).
             string dir = $"{EnemiesArtDir}/{name}";
             if (Directory.Exists(dir))
-                foreach (var file in Directory.GetFiles(dir, $"{name}_{EnemyAnimator.Death}*.png"))
-                    clipNames.Add(Path.GetFileNameWithoutExtension(file).Substring(name.Length + 1));
+            {
+                // Por dirección (torreta): <Dir>_Shoot y <Dir>_Death*.
+                foreach (var pattern in new[]
+                         {
+                             $"{name}_{EnemyAnimator.Death}*.png", $"{name}_*_{EnemyAnimator.Shoot}.png",
+                             $"{name}_*_{EnemyAnimator.Death}*.png",
+                         })
+                    foreach (var file in Directory.GetFiles(dir, pattern))
+                    {
+                        string clipName = Path.GetFileNameWithoutExtension(file).Substring(name.Length + 1);
+                        if (!clipNames.Contains(clipName)) clipNames.Add(clipName);
+                    }
+            }
 
             foreach (var clip in clipNames)
             {
@@ -409,14 +498,16 @@ namespace Game.EditorTools
                 if (!File.Exists(path)) continue;
 
                 var pivot = feetPixels;
-                float fps = clip == EnemyAnimator.Shoot ? 12f : 10f;
+                bool isShoot = clip == EnemyAnimator.Shoot || clip.EndsWith("_" + EnemyAnimator.Shoot);
+                bool isDeath = clip.StartsWith(EnemyAnimator.Death) || clip.Contains("_" + EnemyAnimator.Death);
+                float fps = isShoot ? 12f : 10f;
                 foreach (var o in overrides)
                     if (o.clip == clip) { pivot = o.pivot; fps = o.fps; }
 
                 SliceStrip(path, frameSize.x, frameSize.y, pivot);
                 var frames = LoadFrames(path);
                 if (frames.Length == 0) continue;
-                bool loop = clip != EnemyAnimator.Shoot && clip != EnemyAnimator.Turn && !clip.StartsWith(EnemyAnimator.Death);
+                bool loop = !isShoot && clip != EnemyAnimator.Turn && !isDeath;
                 found.Add((clip, frames, fps, loop));
             }
 

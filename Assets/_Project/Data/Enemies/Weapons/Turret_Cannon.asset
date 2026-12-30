@@ -17,7 +17,7 @@ MonoBehaviour:
   projectileSpeed: 7
   aimMode: 2
   fireInterval: 1.8
-  burstCount: 1
-  burstInterval: 0.15
+  burstCount: 2
+  burstInterval: 0.16666667
   windup: 0.5
   fireSfx: {fileID: 11400000, guid: e47a0b18e7ebcca4084854bad9bbbff9, type: 2}
